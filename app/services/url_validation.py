@@ -3,6 +3,7 @@ import socket
 from urllib.parse import urlsplit, urlunsplit
 
 
+
 ALLOWED_SCHEMES = {"http", "https"}
 ALLOWED_PORTS = {80, 443}
 
