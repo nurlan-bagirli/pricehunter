@@ -26,7 +26,7 @@ def test_extracts_product_offer_from_jsonld():
     assert result[0]["name"] == "Example washing machine"
     assert result[0]["brand"] == "Example"
     assert result[0]["model"] == "WM-100"
-    assert result[0]["offers"][0]["price"].as_tuple().exponent == -1
+    assert str(result[0]["offers"][0]["price"]) == "1299.90"
     assert result[0]["offers"][0]["currency"] == "AZN"
 
 
