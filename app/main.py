@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -111,7 +111,7 @@ def create_offer(payload: OfferCreate):
     parsed = urlsplit(safe_url)
     domain = (parsed.hostname or "").lower()
     engine = get_engine()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     with engine.begin() as conn:
         store = conn.execute(text("""
             insert into stores (name, domain, country_code, currency_code, discovery_status)
