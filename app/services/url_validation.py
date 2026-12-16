@@ -1,3 +1,4 @@
+# ruff: noqa: I001
 import ipaddress
 import socket
 from urllib.parse import urlsplit, urlunsplit
