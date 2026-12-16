@@ -1,6 +1,6 @@
-# PriceHunter AZ
+# PriceHunter
 
-Personal price-monitoring platform for discovering Azerbaijani online stores, tracking product offers, recording price history, and sending Telegram/Web Push alerts. The architecture is country-aware so international markets can be added later without rewriting the core.
+Personal price-monitoring platform, starting with Azerbaijani online stores, tracking product offers, recording price history, and sending Telegram/Web Push alerts. The architecture is country-aware so international markets can be added later without rewriting the core.
 
 ## Project status
 
