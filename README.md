@@ -1,68 +1,82 @@
 # PriceHunter
 
-Personal price-monitoring platform, starting with Azerbaijani online stores, tracking product offers, recording price history, and sending Telegram/Web Push alerts. The architecture is country-aware so international markets can be added later without rewriting the core.
+PriceHunter is a personal price-tracking application, starting in Azerbaijan (AZN) with a country-aware architecture for future expansion.
 
-## Project status
+## Current implementation
 
-**Phase 1 — foundation.** This repository contains the initial FastAPI service, configuration, database schema, adapter contract, and deployment starter. Store coverage and reliable extraction are added incrementally; the system does not claim that every website is automatically scrapeable.
+The repository now contains an early usable MVP foundation:
 
-## Architecture
+- Responsive Azerbaijani dashboard served by FastAPI.
+- API-token protected database endpoints.
+- Product URL records and manually entered baseline prices.
+- Optional target-price tracking.
+- Price-history insertion for manually entered prices.
+- Product listing, summary counts, and deletion.
+- Supabase PostgreSQL integration using the isolated `pricehunter` schema.
+- Docker deployment starter and Contabo deployment guide.
 
-- **API:** FastAPI
-- **Database:** Supabase PostgreSQL
-- **Collection:** pluggable store adapters (HTTP/HTML first; browser automation only when necessary and permitted)
-- **Scheduling:** APScheduler in the worker process
-- **Alerts:** Telegram first, Web Push integration next
-- **Deployment:** Docker on an Ubuntu VPS
+**Important:** automatic price extraction from arbitrary stores, scheduled refreshes, and Telegram/Web Push alerts are not yet enabled. Store-specific adapters must be implemented and verified before automated collection is activated.
 
-## Repository layout
+## Stack
 
+- FastAPI + Python 3.12
+- Supabase PostgreSQL
+- SQLAlchemy + psycopg
+- Docker Compose
+- Responsive HTML/CSS/JavaScript dashboard
+
+## Run locally
+
+1. Copy `.env.example` to `.env`.
+2. Configure `DATABASE_URL` and a strong `APP_API_TOKEN`.
+3. Start:
+
+```bash
+docker compose up -d --build
 ```
-app/
-  api/routes/       # HTTP endpoints
-  core/             # settings and shared utilities
-  adapters/         # store-specific extraction modules
-  services/         # discovery, matching, pricing, alerts
-  workers/          # scheduled collection jobs
-  main.py
-sql/
-  001_initial_schema.sql
-.env.example
-Dockerfile
-pyproject.toml
+
+4. Open `http://localhost:8000`.
+5. Enter the API token using the **API açarı** control.
+
+Health endpoint: `/health`  
+OpenAPI: `/docs`
+
+## VPS deployment
+
+See [Contabo VPS deployment](docs/deployment-contabo.md) for Docker, Supabase Session Pooler, and HTTPS reverse-proxy instructions.
+
+## API
+
+All `/api/v1` endpoints require:
+
+```http
+Authorization: Bearer YOUR_APP_API_TOKEN
 ```
 
-## Quick start
+- `GET /api/v1/summary`
+- `GET /api/v1/offers`
+- `POST /api/v1/offers`
+- `PUT /api/v1/offers/{offer_id}/target`
+- `DELETE /api/v1/offers/{offer_id}`
 
-1. Copy `.env.example` to `.env` and set values.
-2. Create a Supabase project and run `sql/001_initial_schema.sql`.
-3. Install dependencies: `pip install -e .`
-4. Start the API: `uvicorn app.main:app --reload`
-5. Open `/docs` for the API documentation.
+## Reliability and collection policy
 
-Do not commit `.env`, API keys, Telegram tokens, cookies, or authenticated browser profiles.
+1. Prefer official APIs, public feeds, sitemaps, and structured product metadata (JSON-LD).
+2. Respect store terms, robots guidance, rate limits, and access controls.
+3. Do not bypass CAPTCHAs, login walls, or anti-bot protections.
+4. Match products using GTIN/EAN, brand, model, and variant attributes—not title similarity alone.
+5. A failed or blocked fetch must never become a zero price or an out-of-stock result.
+6. Do not expose database credentials or API tokens in frontend code or Git.
 
-## Collection policy and reliability
+## Roadmap
 
-1. Prefer official APIs, public product feeds, and structured product metadata (JSON-LD).
-2. Respect each site's terms, robots guidance, rate limits, and access controls.
-3. Do not bypass CAPTCHAs, login walls, anti-bot controls, or technical restrictions.
-4. Record the source URL, currency, collection time, availability, and extraction status.
-5. Never compare products solely by a similar title: use brand, model, GTIN/EAN where available, and variant attributes.
-6. Treat a failed fetch as an error, not as an out-of-stock or zero-price result.
-
-## Initial roadmap
-
-- [x] Repository foundation and modular architecture
-- [x] Initial database schema
-- [ ] Store discovery pipeline for Azerbaijani domains
-- [ ] First verified store adapters
-- [ ] Product search and URL tracking endpoints
-- [ ] Price history and target-price rules
+- [x] Repository foundation and isolated database schema
+- [x] Responsive dashboard and protected API
+- [x] Manual baseline price records and target-price fields
+- [ ] Product identity normalization and matching
+- [ ] First verified Azerbaijan store adapters
+- [ ] Safe scheduled price refresh worker
+- [ ] Price history charts and target-price notifications
 - [ ] Telegram notifications
-- [ ] PWA and Web Push
-- [ ] International country/currency support
-
-## License
-
-Private/personal project unless the repository owner chooses to publish a license.
+- [ ] Web Push / PWA installability
+- [ ] International store and currency support
