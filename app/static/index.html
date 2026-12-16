@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>PriceHunter</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--line:#25344a;--muted:#91a2b9;--text:#edf3fb;--accent:#72e0b0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1080px;margin:auto;padding:28px 18px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:26px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#72e0b0,#3ca8ba);display:grid;place-items:center;color:#08201b;font-weight:900;font-size:22px}
+h1{font-size:22px;margin:0} .sub{color:var(--muted);font-size:13px;margin-top:3px}
+button{border:0;border-radius:10px;padding:11px 15px;background:var(--accent);color:#08201b;font-weight:750;cursor:pointer}
+button.secondary{background:#24344a;color:var(--text)}button.danger{background:#482d37;color:#ffc7d0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.stat span{display:block;color:var(--muted);font-size:13px}.stat strong{display:block;font-size:27px;margin-top:6px}
+.panel{margin-top:16px}.panel h2{font-size:17px;margin:0 0 14px}
+.formgrid{display:grid;grid-template-columns:2fr 1.2fr 1fr 1fr;gap:10px}
+input{width:100%;min-width:0;background:#0c1625;border:1px solid #31435b;border-radius:9px;padding:12px;color:var(--text);outline:none}
+input:focus{border-color:var(--accent)}.wide{grid-column:1/-1}.actions{display:flex;gap:9px;align-items:center;margin-top:12px}
+.muted{color:var(--muted);font-size:13px}.status{margin-top:10px;color:var(--accent);min-height:18px}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-weight:600}
+a{color:#9bd9ff;text-decoration:none;overflow-wrap:anywhere}.pill{border-radius:99px;background:#203a36;color:#9bf0cb;padding:4px 8px;font-size:11px}
+.empty{text-align:center;padding:28px;color:var(--muted)}
+@media(max-width:760px){main{padding:20px 13px}.grid{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr 1fr}.formgrid .wide{grid-column:1/-1}.top{align-items:flex-start;flex-direction:column}}
+</style></head>
+<body><main>
+<header class="top"><div class="brand"><div class="logo">₼</div><div><h1>PriceHunter</h1><div class="sub">Qiymətləri izlə. Daha sərfəli al.</div></div></div><button class="secondary" id="settingsBtn">API açarı</button></header>
+<section class="grid">
+<div class="stat"><span>Məhsullar</span><strong id="sOffers">—</strong></div>
+<div class="stat"><span>Qiyməti qeyd olunan</span><strong id="sActive">—</strong></div>
+<div class="stat"><span>İzləmədə</span><strong id="sTracked">—</strong></div>
+<div class="stat"><span>Mağazalar</span><strong id="sStores">—</strong></div>
+</section>
+<section class="panel"><h2>Yeni məhsul əlavə et</h2>
+<form id="addForm"><div class="formgrid">
+<input class="wide" id="url" type="url" placeholder="Məhsulun URL ünvanı (https://...)" required>
+<input class="wide" id="title" placeholder="Məhsulun adı" minlength="2" required>
+<input id="price" type="number" min="0" step="0.01" placeholder="Hazırkı qiymət (₼)">
+<input id="target" type="number" min="0" step="0.01" placeholder="Hədəf qiymət (₼)">
+<input id="brand" placeholder="Brend (istəyə bağlı)">
+<input id="model" placeholder="Model (istəyə bağlı)">
+</div><div class="actions"><button type="submit">Məhsulu əlavə et</button><span class="muted">Qiyməti əl ilə daxil edə bilərsən; avtomatik mağaza oxuyucuları mərhələli qoşulacaq.</span></div><div class="status" id="formStatus"></div></form></section>
+<section class="panel"><h2>İzlənən məhsullar</h2><div class="tablewrap"><table><thead><tr><th>Məhsul</th><th>Mağaza</th><th>Qiymət</th><th>Hədəf</th><th>Status</th><th></th></tr></thead><tbody id="offers"><tr><td colspan="6" class="empty">Yüklənir…</td></tr></tbody></table></div></section>
+<p class="muted" style="margin-top:18px">Məxfilik: API açarı yalnız bu brauzerdə saxlanılır. İctimai kompüterdə istifadə etdikdən sonra çıxış et.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);let token=localStorage.getItem("ph_token")||"";
+async function api(path,opts={}){const r=await fetch(path,{...opts,headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,...(opts.headers||{})}});let data={};try{data=await r.json()}catch{}if(!r.ok)throw Error(data.detail||"Sorğu uğursuz oldu ("+r.status+")");return data}
+function money(v,c="AZN"){return v==null?"—":Number(v).toLocaleString("az-AZ",{minimumFractionDigits:2,maximumFractionDigits:2})+" "+(c==="AZN"?"₼":c)}
+async function refresh(){if(!token){$("offers").innerHTML='<tr><td colspan="6" class="empty">Başlamaq üçün yuxarıdan API açarını daxil et.</td></tr>';return}
+try{const [s,items]=await Promise.all([api("/api/v1/summary"),api("/api/v1/offers")]);$("sOffers").textContent=s.offers;$("sActive").textContent=s.active;$("sTracked").textContent=s.tracked;$("sStores").textContent=s.stores;
+$("offers").innerHTML=items.length?items.map(x=>'<tr><td><strong>'+esc(x.title)+'</strong><br><a href="'+esc(x.source_url)+'" target="_blank" rel="noopener">Məhsula bax ↗</a></td><td>'+esc(x.store_name)+'</td><td>'+money(x.current_price,x.currency_code)+'</td><td>'+money(x.target_price,x.currency_code)+'</td><td><span class="pill">'+(x.extraction_status==="success"?"Qiymət qeyd olunub":"Gözləyir")+'</span></td><td><button class="danger" onclick="removeOffer(\''+x.id+'\')">Sil</button></td></tr>').join(""):'<tr><td colspan="6" class="empty">Hələ məhsul əlavə edilməyib.</td></tr>';
+}catch(e){$("formStatus").textContent=e.message;$("offers").innerHTML='<tr><td colspan="6" class="empty">Məlumat yüklənmədi. API açarını və server bağlantısını yoxla.</td></tr>'}}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("settingsBtn").onclick=()=>{const v=prompt("PriceHunter API açarını daxil et:",token);if(v!==null){token=v.trim();localStorage.setItem("ph_token",token);refresh()}};
+$("addForm").onsubmit=async e=>{e.preventDefault();$("formStatus").textContent="Saxlanılır…";try{const n=id=>$(id).value.trim();const body={url:n("url"),title:n("title"),currency_code:"AZN",brand:n("brand")||null,model:n("model")||null,price:n("price")?Number(n("price")):null,target_price:n("target")?Number(n("target")):null};await api("/api/v1/offers",{method:"POST",body:JSON.stringify(body)});e.target.reset();$("formStatus").textContent="Məhsul siyahıya əlavə edildi.";await refresh()}catch(err){$("formStatus").textContent=err.message}};
+async function removeOffer(id){if(!confirm("Bu məhsulu izləmə siyahısından silək?"))return;try{await api("/api/v1/offers/"+id,{method:"DELETE"});await refresh()}catch(e){alert(e.message)}}
+refresh();
+</script></body></html>
