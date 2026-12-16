@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
 
     database_url: str | None = None
+    app_api_token: str | None = None
     telegram_bot_token: str | None = None
     telegram_chat_id: str | None = None
 
